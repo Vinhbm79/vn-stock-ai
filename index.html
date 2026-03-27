@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VN Stock AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@700;800&family=Be+Vietnam+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#07090f;--card:rgba(255,255,255,.03);--card2:rgba(255,255,255,.055);
+  --border:rgba(255,255,255,.08);--border2:rgba(255,255,255,.14);
+  --text:#e8eaf0;--sub:#64748b;--dim:#2d3748;
+  --green:#22c55e;--yellow:#f59e0b;--red:#ef4444;--blue:#3b82f6;--purple:#8b5cf6;--teal:#14b8a6;
+  --mono:'JetBrains Mono',monospace;--sans:'Be Vietnam Pro',sans-serif;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh;overflow-x:hidden}
+
+/* TOPBAR */
+.topbar{height:52px;border-bottom:1px solid var(--border);display:flex;align-items:center;
+  padding:0 20px;gap:12px;position:sticky;top:0;background:var(--bg);z-index:100;backdrop-filter:blur(12px)}
+.logo-icon{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,rgba(59,130,246,.35),rgba(139,92,246,.35));
+  border:1px solid rgba(59,130,246,.25);display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+.logo-text{font-family:var(--mono);font-weight:800;font-size:13px;letter-spacing:2px;color:#f1f5f9}
+.logo-text span{color:var(--blue)}
+.logo-sub{font-size:8px;color:var(--dim);letter-spacing:2.5px;margin-top:1px}
+.topbar-badges{margin-left:auto;display:flex;gap:6px}
+.badge{padding:3px 10px;border-radius:99px;font-size:9px;font-weight:700;letter-spacing:.5px}
+.badge-green{background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.22);color:var(--green)}
+.badge-red{background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.22);color:var(--red)}
+
+/* TABS */
+.tabs{display:flex;gap:2px;padding:8px 16px;border-bottom:1px solid var(--border);overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex-shrink:0;padding:7px 16px;border-radius:9px;border:none;background:transparent;
+  color:var(--sub);font-family:var(--sans);font-size:11px;font-weight:700;letter-spacing:.3px;
+  cursor:pointer;transition:all .2s;position:relative}
+.tab.active{background:rgba(59,130,246,.15);color:var(--blue)}
+.tab-badge{position:absolute;top:3px;right:3px;width:13px;height:13px;border-radius:50%;
+  background:var(--red);font-size:7px;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800}
+
+/* LAYOUT */
+.page{display:none;padding:16px;animation:fadeUp .3s ease}
+.page.active{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+/* CARDS */
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:12px}
+.card-blue{background:rgba(59,130,246,.05);border-color:rgba(59,130,246,.18)}
+.card-green{background:rgba(34,197,94,.05);border-color:rgba(34,197,94,.18)}
+.card-red{background:rgba(239,68,68,.05);border-color:rgba(239,68,68,.18)}
+.card-yellow{background:rgba(245,158,11,.05);border-color:rgba(245,158,11,.18)}
+
+/* INPUTS */
+input,textarea{width:100%;padding:10px 14px;background:rgba(255,255,255,.04);
+  border:1px solid var(--border);border-radius:10px;color:var(--text);
+  font-family:var(--sans);font-size:13px;outline:none;transition:border .2s;-webkit-appearance:none}
+input:focus,textarea:focus{border-color:rgba(59,130,246,.4)}
+input::placeholder,textarea::placeholder{color:var(--dim)}
+textarea{resize:vertical;min-height:60px}
+
+/* BUTTONS */
+.btn{width:100%;padding:12px;border-radius:11px;border:none;
+  font-family:var(--sans);font-size:11px;font-weight:800;letter-spacing:1.5px;
+  cursor:pointer;transition:all .2s;-webkit-tap-highlight-color:transparent}
+.btn-primary{background:rgba(59,130,246,.2);border:1px solid rgba(59,130,246,.4);color:var(--blue)}
+.btn-primary:active{background:rgba(59,130,246,.3);transform:scale(.98)}
+.btn-disabled{background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.06);color:var(--dim);cursor:not-allowed}
+.btn-sm{padding:6px 14px;width:auto;font-size:10px;border-radius:8px}
+
+/* SPINNER */
+.spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(59,130,246,.2);
+  border-top-color:var(--blue);border-radius:50%;animation:spin 1s linear infinite;vertical-align:middle;flex-shrink:0}
+.spin-lg{width:38px;height:38px;border-width:3px;margin:0 auto}
+
+/* TAGS */
+.tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:9px;font-weight:700;
+  letter-spacing:1px;text-transform:uppercase}
+
+/* REC BADGES */
+.rec-MUA_MANH{background:rgba(34,197,94,.15);color:var(--green);border:1px solid rgba(34,197,94,.3)}
+.rec-MUA{background:rgba(134,239,172,.1);color:#86efac;border:1px solid rgba(134,239,172,.25)}
+.rec-GIU{background:rgba(245,158,11,.1);color:var(--yellow);border:1px solid rgba(245,158,11,.25)}
+.rec-BAN{background:rgba(249,115,22,.1);color:#fb923c;border:1px solid rgba(249,115,22,.25)}
+.rec-BAN_MANH{background:rgba(239,68,68,.15);color:var(--red);border:1px solid rgba(239,68,68,.3)}
+
+/* SCORE BARS */
+.bar-wrap{height:5px;background:rgba(255,255,255,.06);border-radius:99px;overflow:hidden;flex:1}
+.bar-fill{height:100%;border-radius:99px;transition:width 1s ease}
+
+/* METRIC GRID */
+.metrics{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-bottom:14px}
+.metric{background:rgba(255,255,255,.025);border:1px solid var(--border);border-radius:11px;padding:10px 12px}
+.metric-label{font-size:8px;color:var(--dim);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:4px}
+.metric-val{font-family:var(--mono);font-size:14px;font-weight:800;color:var(--text)}
+
+/* SCAN CARD */
+.scan-card{background:var(--card);border:1px solid var(--border);border-radius:14px;
+  padding:14px 16px;cursor:pointer;transition:all .2s;margin-bottom:10px}
+.scan-card:hover{background:var(--card2)}
+.scan-card.alert-card{border-left:3px solid var(--red)}
+
+/* CHECKLIST */
+.cl-item{display:flex;gap:8px;align-items:center;padding:9px 12px;border-radius:0 9px 9px 0;margin-bottom:6px}
+.cl-pass{background:rgba(34,197,94,.04);border:1px solid rgba(34,197,94,.15);border-left:3px solid var(--green)}
+.cl-fail{background:rgba(239,68,68,.04);border:1px solid rgba(239,68,68,.12);border-left:3px solid var(--red)}
+
+/* RISK CARD */
+.risk-HIGH{background:rgba(239,68,68,.06);border-left:3px solid var(--red);border-radius:0 10px 10px 0;padding:10px 14px;margin-bottom:8px;border-top:1px solid rgba(239,68,68,.15);border-right:1px solid rgba(239,68,68,.15);border-bottom:1px solid rgba(239,68,68,.15)}
+.risk-MEDIUM{background:rgba(245,158,11,.05);border-left:3px solid var(--yellow);border-radius:0 10px 10px 0;padding:10px 14px;margin-bottom:8px;border-top:1px solid rgba(245,158,11,.12);border-right:1px solid rgba(245,158,11,.12);border-bottom:1px solid rgba(245,158,11,.12)}
+.risk-LOW{background:rgba(34,197,94,.05);border-left:3px solid var(--green);border-radius:0 10px 10px 0;padding:10px 14px;margin-bottom:8px;border-top:1px solid rgba(34,197,94,.12);border-right:1px solid rgba(34,197,94,.12);border-bottom:1px solid rgba(34,197,94,.12)}
+
+/* CHAT */
+.chat-wrap{display:flex;flex-direction:column;height:calc(100vh - 170px)}
+.chat-msgs{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding-bottom:10px}
+.msg{display:flex;gap:8px;align-items:flex-start}
+.msg.user{flex-direction:row-reverse}
+.msg-avatar{width:28px;height:28px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:12px}
+.msg-user .msg-avatar{background:rgba(59,130,246,.2);border:1px solid rgba(59,130,246,.3)}
+.msg-ai .msg-avatar{background:rgba(139,92,246,.2);border:1px solid rgba(139,92,246,.3)}
+.msg-bubble{max-width:82%;padding:10px 14px;border-radius:12px;font-size:12px;line-height:1.8;white-space:pre-wrap}
+.bubble-user{background:rgba(59,130,246,.12);border:1px solid rgba(59,130,246,.2);color:var(--text)}
+.bubble-ai{background:var(--card2);border:1px solid var(--border);color:var(--text)}
+.chat-input-row{display:flex;gap:8px;margin-top:10px}
+.chat-input-row input{flex:1;margin-bottom:0}
+.chat-send{padding:10px 18px;border-radius:10px;border:none;cursor:pointer;font-family:var(--sans);
+  font-size:11px;font-weight:800;transition:all .2s;flex-shrink:0;-webkit-tap-highlight-color:transparent}
+
+/* SUGG CHIPS */
+.sugg-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.chip{padding:5px 11px;background:var(--card);border:1px solid var(--border);
+  border-radius:99px;color:var(--sub);font-size:10px;cursor:pointer;transition:all .2s;-webkit-tap-highlight-color:transparent}
+.chip:hover,.chip:active{color:var(--blue);border-color:rgba(59,130,246,.35)}
+
+/* SORT/FILTER BAR */
+.filter-bar{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;align-items:center}
+.pill-group{display:flex;gap:2px;background:rgba(255,255,255,.02);border-radius:9px;padding:2px}
+.pill{padding:4px 10px;border-radius:7px;border:none;background:transparent;
+  color:var(--dim);font-size:9px;font-weight:700;cursor:pointer;transition:all .2s;font-family:var(--sans)}
+.pill.active{background:rgba(59,130,246,.15);color:var(--blue)}
+
+/* TABLE */
+.watch-table{width:100%;border-collapse:collapse;font-size:11px;white-space:nowrap}
+.watch-table th{padding:7px 10px;font-size:8px;color:var(--sub);letter-spacing:1.5px;
+  text-transform:uppercase;text-align:left;border-bottom:1px solid var(--border)}
+.watch-table td{padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.03)}
+.watch-table tr:hover td{background:rgba(255,255,255,.02)}
+
+/* DEEP TAB */
+.cl-tabs{display:flex;gap:2px;background:rgba(255,255,255,.02);border-radius:9px;padding:3px;margin-bottom:12px}
+.cl-tab{flex:1;padding:6px;border-radius:7px;border:none;background:transparent;
+  color:var(--sub);font-size:10px;font-weight:700;cursor:pointer;transition:all .2s;font-family:var(--sans)}
+.cl-tab.active{background:rgba(59,130,246,.15);color:var(--blue)}
+
+/* ERROR */
+.err{padding:10px 14px;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.22);
+  border-radius:10px;font-size:11px;color:#fca5a5;margin-bottom:10px}
+
+/* DISCLAIMER */
+.disclaimer{font-size:9px;color:rgba(45,55,72,.9);text-align:center;padding:8px 16px;
+  border-top:1px solid var(--border)}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:3px;height:3px}
+::-webkit-scrollbar-thumb{background:#1e293b;border-radius:3px}
+
+/* RESPONSIVE */
+@media(max-width:520px){
+  .metrics{grid-template-columns:repeat(3,1fr)}
+  .scan-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="logo-icon">◈</div>
+  <div>
+    <div class="logo-text">VN <span>STOCK</span> AI</div>
+    <div class="logo-sub">SCAN · ANALYZE · ALERT · CHAT</div>
+  </div>
+  <div class="topbar-badges" id="topBadges"></div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('scan',this)">🔍 Scan</button>
+  <button class="tab" onclick="switchTab('deep',this)" id="tabDeep">🔬 Phân tích sâu</button>
+  <button class="tab" onclick="switchTab('watch',this)" id="tabWatch">📋 Danh mục</button>
+  <button class="tab" onclick="switchTab('chat',this)">💬 Hỏi AI</button>
+</div>
+
+<!-- ══ SCAN ══ -->
+<div class="page active" id="page-scan">
+  <div class="card card-blue">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+      <span style="font-size:9px;color:var(--blue);letter-spacing:2px;text-transform:uppercase;font-weight:700">🔍 Nhập mã CK cần scan</span>
+      <span class="tag" style="background:rgba(34,197,94,.12);color:var(--green);border:1px solid rgba(34,197,94,.22)">⚡ ~5-15s</span>
+    </div>
+    <input id="scanInput" placeholder="VD: VGI, DCM, FPT, HPG  (để trống = scan 5 mã mặc định)" style="margin-bottom:8px" onkeydown="if(event.key==='Enter')doScan()">
+    <textarea id="bctcInput" placeholder="[Tuỳ chọn] Dán BCTC để AI chính xác hơn..."></textarea>
+    <div class="err" id="scanErr" style="display:none"></div>
+    <button class="btn btn-primary" id="scanBtn" onclick="doScan()" style="margin-top:10px">🔍 SCAN & XẾP HẠNG CƠ HỘI →</button>
+  </div>
+
+  <div id="scanFilterBar" style="display:none" class="filter-bar">
+    <div class="pill-group">
+      <button class="pill active" onclick="setSortBy('opportunity',this)">▲ Cơ hội</button>
+      <button class="pill" onclick="setSortBy('risk',this)">✓ Rủi ro thấp</button>
+      <button class="pill" onclick="setSortBy('upside',this)">% Upside</button>
+    </div>
+    <div class="pill-group" id="recFilter">
+      <button class="pill active" onclick="setFilter('ALL',this)">Tất cả</button>
+      <button class="pill" onclick="setFilter('MUA_MANH',this)">Mua mạnh</button>
+      <button class="pill" onclick="setFilter('MUA',this)">Mua</button>
+      <button class="pill" onclick="setFilter('GIU',this)">Giữ</button>
+    </div>
+    <span id="scanCount" style="font-size:9px;color:var(--dim);margin-left:auto"></span>
+  </div>
+
+  <div id="scanResults" class="scan-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:10px"></div>
+
+  <div id="scanEmpty" style="text-align:center;padding:50px 20px;color:var(--dim)">
+    <div style="font-size:36px;margin-bottom:10px">◈</div>
+    <div style="font-size:14px;font-weight:700;color:#334155;margin-bottom:6px">Nhập mã CK và nhấn Scan</div>
+    <div style="font-size:11px;line-height:1.9">AI phân tích đồng thời nhiều mã<br>xếp hạng cơ hội · cảnh báo rủi ro tự động</div>
+  </div>
+</div>
+
+<!-- ══ DEEP ══ -->
+<div class="page" id="page-deep">
+  <div id="deepInput">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+      <span style="font-size:9px;color:var(--sub);letter-spacing:2px;text-transform:uppercase;font-weight:700">🔬 Phân tích sâu</span>
+      <span class="tag" style="background:rgba(34,197,94,.12);color:var(--green);border:1px solid rgba(34,197,94,.22)">⚡ ~10-20s</span>
+    </div>
+    <div style="display:flex;gap:8px">
+      <input id="deepSymInput" placeholder="Nhập mã: VGI, DCM, FPT..." style="font-family:var(--mono);letter-spacing:1px" onkeydown="if(event.key==='Enter')doDeep(this.value.toUpperCase().trim())">
+      <button class="btn btn-primary btn-sm" onclick="doDeep(document.getElementById('deepSymInput').value.toUpperCase().trim())" style="flex-shrink:0">Phân tích →</button>
+    </div>
+    <div id="deepScanPicks" style="margin-top:10px;display:none">
+      <div style="font-size:9px;color:var(--dim);margin-bottom:6px;letter-spacing:1px">Chọn từ kết quả scan:</div>
+      <div id="deepPicks" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+    </div>
+  </div>
+  <div id="deepErr" class="err" style="display:none"></div>
+  <div id="deepLoading" style="display:none;text-align:center;padding:60px 20px">
+    <div class="spin spin-lg" style="display:block;margin-bottom:16px"></div>
+    <div style="font-family:var(--mono);font-size:11px;color:var(--blue);letter-spacing:2px">PHÂN TÍCH CHUYÊN SÂU...</div>
+    <div style="font-size:10px;color:var(--dim);margin-top:8px">⚡ ~10-20 giây</div>
+  </div>
+  <div id="deepResult"></div>
+</div>
+
+<!-- ══ WATCH ══ -->
+<div class="page" id="page-watch">
+  <div id="watchEmpty" style="text-align:center;padding:40px;color:var(--dim);font-size:12px">
+    Scan mã CK ở tab 🔍 trước để xem danh mục
+  </div>
+  <div id="watchAlerts" style="display:none" class="card card-red" style="margin-bottom:12px">
+    <div style="font-size:11px;font-weight:700;color:var(--red);margin-bottom:8px" id="watchAlertTitle"></div>
+    <div id="watchAlertList"></div>
+  </div>
+  <div id="watchTable" style="display:none;overflow-x:auto">
+    <table class="watch-table">
+      <thead>
+        <tr>
+          <th>Mã</th><th>Tên</th><th>Rec</th><th>Cơ hội</th><th>Rủi ro</th><th>Upside</th><th>Catalyst</th><th></th>
+        </tr>
+      </thead>
+      <tbody id="watchTbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ══ CHAT ══ -->
+<div class="page" id="page-chat">
+  <div class="sugg-chips" id="suggChips">
+    <div class="chip" onclick="sendChat(this.textContent)">DCM vs DPM nên mua mã nào?</div>
+    <div class="chip" onclick="sendChat(this.textContent)">Ngành nào cơ hội tốt 2026?</div>
+    <div class="chip" onclick="sendChat(this.textContent)">Cách đọc OCF phát hiện rủi ro?</div>
+    <div class="chip" onclick="sendChat(this.textContent)">VGI tiềm năng thế nào?</div>
+    <div class="chip" onclick="sendChat(this.textContent)">P/E bao nhiêu hợp lý ngành phân bón?</div>
+  </div>
+  <div class="chat-wrap">
+    <div class="chat-msgs" id="chatMsgs">
+      <div class="msg msg-ai">
+        <div class="msg-avatar" style="background:rgba(139,92,246,.2);border:1px solid rgba(139,92,246,.3)">◈</div>
+        <div class="msg-bubble bubble-ai">Xin chào! Tôi là AI chuyên gia chứng khoán Việt Nam. Hỏi tôi về bất kỳ cổ phiếu, ngành, hay chiến lược đầu tư nào.</div>
+      </div>
+    </div>
+    <div class="chat-input-row">
+      <input id="chatInput" placeholder="Hỏi về cổ phiếu, ngành, chiến lược..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChat()}">
+      <button class="chat-send" id="chatSendBtn" onclick="sendChat()" style="background:rgba(59,130,246,.2);border:1px solid rgba(59,130,246,.4);color:var(--blue)">Gửi →</button>
+    </div>
+  </div>
+</div>
+
+<div class="disclaimer">⚠ Chỉ mang tính tham khảo — Không phải khuyến nghị đầu tư chính thức</div>
+
+<script>
+// ── STATE ──
+let results = [], sortBy = 'opportunity', filterRec = 'ALL', chatBusy = false;
+
+const REC = {
+  MUA_MANH:{l:'MUA MẠNH',i:'▲▲',c:'var(--green)'},
+  MUA:{l:'MUA',i:'▲',c:'#86efac'},
+  GIU:{l:'GIỮ',i:'◆',c:'var(--yellow)'},
+  BAN:{l:'BÁN',i:'▼',c:'#fb923c'},
+  BAN_MANH:{l:'BÁN MẠNH',i:'▼▼',c:'var(--red)'}
+};
+const IC = {CAO:'var(--red)',TB:'var(--yellow)',THAP:'var(--green)'};
+const SC = {HIGH:'var(--red)',MEDIUM:'var(--yellow)',LOW:'var(--green)'};
+const MC = {TANG:'var(--green)',DI_NGANG:'var(--yellow)',GIAM:'var(--red)'};
+const ML = {TANG:'▲ Tăng',DI_NGANG:'◆ Ngang',GIAM:'▼ Giảm'};
+
+// ── PROMPTS ──
+const SCAN_P = (syms, bctc) =>
+  `VN stocks: ${syms.join(',')}${bctc?'\n'+bctc.slice(0,600):''}
+JSON only: {"stocks":[{"symbol":"","name":"","sector":"","price":"","opportunity_score":75,"risk_score":30,"recommendation":"MUA","upside":"+10%","momentum":"TANG","key_catalyst":"","key_risk":"","pe":"","div_yield":"","alert":null}]}
+rec=MUA_MANH|MUA|GIU|BAN|BAN_MANH mom=TANG|DI_NGANG|GIAM`;
+
+const DEEP_P = (sym, bctc) =>
+  `Analyze ${sym}${bctc?'\n'+bctc.slice(0,1200):''}
+JSON only: {"symbol":"${sym}","name":"","sector":"","exchange":"","price":"","recommendation":"MUA","price_target":"","upside":"","risk_level":"TRUNG_BINH","summary":"","opportunity_score":70,"risk_score":35,"metrics":{"pe":"","pb":"","roe":"","rev_growth":"","profit_growth":"","div_yield":"","debt_equity":""},"catalysts":[{"title":"","impact":"CAO","timeline":"","desc":""}],"risks":[{"severity":"HIGH","title":"","desc":""}],"checklist":{"value":{"score":70,"items":[{"label":"P/E hấp dẫn","pass":true,"val":""},{"label":"ROE>15%","pass":true,"val":""},{"label":"FCF dương","pass":false,"val":""},{"label":"Định giá OK","pass":true,"val":""}]},"growth":{"score":75,"items":[{"label":"DT>15%","pass":true,"val":""},{"label":"LN>20%","pass":true,"val":""},{"label":"Biên mở rộng","pass":true,"val":""},{"label":"ROIC>WACC","pass":false,"val":""}]},"safety":{"score":75,"items":[{"label":"D/E<1.5x","pass":true,"val":""},{"label":"OCF/NI>80%","pass":true,"val":""},{"label":"Thanh khoản OK","pass":true,"val":""},{"label":"Không cờ đỏ","pass":true,"val":""}]}},"verdict":""}
+rec=MUA_MANH|MUA|GIU|BAN|BAN_MANH risk=THAP|TRUNG_BINH|CAO|RAT_CAO impact=CAO|TB|THAP sev=HIGH|MEDIUM|LOW`;
+
+// ── API CALL (goes through Vercel proxy) ──
+async function callAPI(prompt, maxTokens=800) {
+  const r = await fetch('/api/analyze', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({prompt, maxTokens})
+  });
+  const d = await r.json();
+  if (!r.ok || d.error) throw new Error(d.error || 'API error');
+  const txt = d.text.replace(/```json|```/g,'').trim();
+  const i = txt.indexOf('{'), j = txt.lastIndexOf('}');
+  if (i<0||j<0) throw new Error('Không parse được JSON — thử lại');
+  return JSON.parse(txt.slice(i,j+1).replace(/,\s*([}\]])/g,'$1'));
+}
+
+async function callChat(message) {
+  const ctx = results.length ? 'Danh mục: '+results.map(s=>s.symbol).join(',')+'\n' : '';
+  const r = await fetch('/api/chat', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({message, context: ctx})
+  });
+  const d = await r.json();
+  if (!r.ok || d.error) throw new Error(d.error || 'API error');
+  return d.text;
+}
+
+// ── HELPERS ──
+function pj(v) { return JSON.stringify(v); }
+function scoreColor(v) { return v>=70?'var(--green)':v>=50?'var(--yellow)':'var(--red)'; }
+function barHtml(v,color) {
+  const c = color || scoreColor(v);
+  return `<div class="bar-wrap"><div class="bar-fill" style="width:${Math.min(v,100)}%;background:${c}"></div></div>`;
+}
+function tagHtml(text,c,bg,border) {
+  return `<span class="tag" style="background:${bg||c+'18'};color:${c};border:1px solid ${border||c+'28'}">${text}</span>`;
+}
+
+// ── TAB SWITCHING ──
+function switchTab(id, btn) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  if(btn) btn.classList.add('active');
+  else document.querySelectorAll('.tab')[['scan','deep','watch','chat'].indexOf(id)].classList.add('active');
+}
+
+// ── SORT / FILTER ──
+function setSortBy(v, btn) {
+  sortBy = v;
+  document.querySelectorAll('#scanFilterBar .pill-group:first-child .pill').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');
+  renderScanResults();
+}
+function setFilter(v, btn) {
+  filterRec = v;
+  document.querySelectorAll('#recFilter .pill').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');
+  renderScanResults();
+}
+
+// ── SCAN ──
+async function doScan() {
+  const raw = document.getElementById('scanInput').value.trim() || 'VNM,FPT,HPG,DCM,TCB';
+  const syms = [...new Set(raw.toUpperCase().split(/[\s,;]+/).filter(Boolean))].slice(0,10);
+  const bctc = document.getElementById('bctcInput').value.trim();
+  const btn = document.getElementById('scanBtn');
+  const errEl = document.getElementById('scanErr');
+
+  btn.className = 'btn btn-disabled';
+  btn.innerHTML = '<span class="spin"></span> ĐANG SCAN... (~5-15 giây)';
+  errEl.style.display = 'none';
+  document.getElementById('scanEmpty').style.display = 'none';
+
+  try {
+    const d = await callAPI(SCAN_P(syms, bctc), 800);
+    results = (d.stocks||[]).sort((a,b)=>b.opportunity_score-a.opportunity_score);
+    renderScanResults();
+    updateTopBadges();
+    updateWatch();
+    document.getElementById('scanFilterBar').style.display = 'flex';
+    // Update deep picks
+    const picks = document.getElementById('deepPicks');
+    picks.innerHTML = results.map(s=>`<button class="chip" onclick="doDeep('${s.symbol}')" style="font-family:var(--mono);font-weight:700">${s.symbol}</button>`).join('');
+    document.getElementById('deepScanPicks').style.display = 'block';
+  } catch(e) {
+    errEl.textContent = '⚠ ' + e.message;
+    errEl.style.display = 'block';
+    document.getElementById('scanEmpty').style.display = 'block';
+  }
+  btn.className = 'btn btn-primary';
+  btn.innerHTML = '🔍 SCAN & XẾP HẠNG CƠ HỘI →';
+}
+
+function renderScanResults() {
+  const sorted = [...results]
+    .sort((a,b)=> sortBy==='risk'?a.risk_score-b.risk_score: sortBy==='upside'?parseFloat(b.upside||0)-parseFloat(a.upside||0): b.opportunity_score-a.opportunity_score)
+    .filter(s=> filterRec==='ALL'||s.recommendation===filterRec);
+
+  document.getElementById('scanCount').textContent = sorted.length + ' mã';
+  const container = document.getElementById('scanResults');
+  container.innerHTML = sorted.map((s,i) => {
+    const rec = REC[s.recommendation]||REC.GIU;
+    const oColor = scoreColor(s.opportunity_score);
+    const rColor = s.risk_score>=70?'var(--red)':s.risk_score>=40?'var(--yellow)':'var(--green)';
+    return `
+    <div class="scan-card ${s.alert?'alert-card':''}" style="border-left:3px solid ${s.alert?'var(--red)':rec.c}" onclick="doDeep('${s.symbol}');switchTab('deep')">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px">
+        <div style="display:flex;gap:8px;align-items:center">
+          <span style="font-family:var(--mono);font-size:11px;color:rgba(255,255,255,.2);font-weight:800;width:20px">#${i+1}</span>
+          <div>
+            <div style="font-family:var(--mono);font-weight:800;font-size:16px;color:#f1f5f9">${s.symbol}</div>
+            <div style="font-size:10px;color:var(--sub)">${s.name||''}</div>
+          </div>
+        </div>
+        <div style="text-align:right">
+          <div class="tag rec-${s.recommendation||'GIU'}" style="display:block;margin-bottom:4px">${rec.i} ${rec.l}</div>
+          <span style="font-family:var(--mono);font-size:11px;font-weight:700;color:${s.upside?.startsWith('+')?'var(--green)':'var(--red)'}">${s.upside||''}</span>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;margin-bottom:10px">
+        <div style="flex:1">
+          <div style="display:flex;justify-content:space-between;margin-bottom:3px">
+            <span style="font-size:9px;color:var(--sub);letter-spacing:1px">CƠ HỘI</span>
+            <span style="font-family:var(--mono);font-size:9px;font-weight:700;color:${oColor}">${s.opportunity_score}</span>
+          </div>
+          ${barHtml(s.opportunity_score)}
+        </div>
+        <div style="flex:1">
+          <div style="display:flex;justify-content:space-between;margin-bottom:3px">
+            <span style="font-size:9px;color:var(--sub);letter-spacing:1px">RỦI RO</span>
+            <span style="font-family:var(--mono);font-size:9px;font-weight:700;color:${rColor}">${s.risk_score}</span>
+          </div>
+          ${barHtml(s.risk_score, rColor)}
+        </div>
+      </div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px">
+        ${s.sector?tagHtml(s.sector,'var(--blue)'):''}
+        ${s.momentum?tagHtml(ML[s.momentum]||s.momentum,MC[s.momentum]||'var(--yellow)'):''}
+        ${s.pe?tagHtml('P/E '+s.pe,'var(--purple)'):''}
+        ${s.div_yield?tagHtml(s.div_yield,'var(--teal)'):''}
+      </div>
+      <div style="font-size:11px;color:var(--sub);line-height:1.5"><span style="color:var(--green)">▸ </span>${s.key_catalyst||''}</div>
+      ${s.alert?`<div style="margin-top:6px;padding:5px 9px;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);border-radius:8px;font-size:10px;color:#fca5a5">⚠ ${s.alert}</div>`:''}
+      <div style="margin-top:6px;font-size:9px;color:var(--dim);text-align:right">Nhấn → phân tích sâu</div>
+    </div>`;
+  }).join('');
+}
+
+// ── DEEP ──
+async function doDeep(symbol) {
+  if (!symbol) return;
+  const bctc = document.getElementById('bctcInput').value.trim();
+  document.getElementById('deepResult').innerHTML = '';
+  document.getElementById('deepErr').style.display = 'none';
+  document.getElementById('deepInput').style.display = 'none';
+  document.getElementById('deepLoading').style.display = 'block';
+  switchTab('deep');
+
+  try {
+    const d = await callAPI(DEEP_P(symbol, bctc), 1200);
+    renderDeep(d);
+  } catch(e) {
+    document.getElementById('deepErr').textContent = '⚠ ' + e.message;
+    document.getElementById('deepErr').style.display = 'block';
+  }
+  document.getElementById('deepLoading').style.display = 'none';
+  document.getElementById('deepInput').style.display = 'block';
+}
+
+function renderDeep(d) {
+  const rec = REC[d.recommendation]||REC.GIU;
+  const riskC = {THAP:'var(--green)',TRUNG_BINH:'var(--yellow)',CAO:'var(--yellow)',RAT_CAO:'var(--red)'}[d.risk_level]||'var(--yellow)';
+  let html = `
+  <button onclick="document.getElementById('deepResult').innerHTML=''" style="margin-bottom:12px;padding:6px 14px;background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:8px;color:var(--sub);font-size:11px;cursor:pointer;font-family:var(--sans)">← Quay lại</button>
+  <div class="card" style="background:rgba(59,130,246,.04);border-color:rgba(59,130,246,.15)">
+    <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:12px">
+      <div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px">
+          <span style="font-family:var(--mono);font-size:22px;font-weight:800;color:#f1f5f9">${d.symbol}</span>
+          ${d.exchange?tagHtml(d.exchange,'var(--blue)'):''}
+          ${d.sector?tagHtml(d.sector,'var(--purple)'):''}
+        </div>
+        <div style="font-size:11px;color:var(--sub);margin-bottom:10px">${d.name||''}</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <span class="tag rec-${d.recommendation}" style="font-size:11px;padding:4px 12px">${rec.i} ${rec.l}</span>
+          ${d.price_target?`<span style="padding:4px 12px;border-radius:99px;background:rgba(255,255,255,.04);font-size:11px;color:var(--sub)">Mục tiêu: <b style="color:#f1f5f9">${d.price_target}</b>${d.upside?` · <b style="color:${d.upside.startsWith('+')?'var(--green)':'var(--red)'}">${d.upside}</b>`:''}</span>`:''}
+        </div>
+      </div>
+      <div style="display:flex;gap:12px">
+        <div style="text-align:center">
+          <div style="font-family:var(--mono);font-size:22px;font-weight:800;color:${scoreColor(d.opportunity_score||0)}">${d.opportunity_score||0}</div>
+          <div style="font-size:8px;color:var(--dim);letter-spacing:1.5px">CƠ HỘI</div>
+        </div>
+        <div style="text-align:center">
+          <div style="font-family:var(--mono);font-size:22px;font-weight:800;color:${riskC}">${d.risk_score||0}</div>
+          <div style="font-size:8px;color:var(--dim);letter-spacing:1.5px">RỦI RO</div>
+        </div>
+      </div>
+    </div>
+    <p style="font-size:12px;color:#94a3b8;line-height:1.8;border-top:1px solid var(--border);padding-top:12px">${d.summary||''}</p>
+  </div>`;
+
+  // Metrics
+  if (d.metrics) {
+    const mEntries = Object.entries({'P/E':d.metrics.pe,'P/B':d.metrics.pb,'ROE':d.metrics.roe,'Tăng DT':d.metrics.rev_growth,'Tăng LN':d.metrics.profit_growth,'Cổ tức':d.metrics.div_yield,'D/E':d.metrics.debt_equity}).filter(([,v])=>v);
+    if (mEntries.length) {
+      html += `<div class="metrics">${mEntries.map(([k,v])=>`<div class="metric"><div class="metric-label">${k}</div><div class="metric-val">${v}</div></div>`).join('')}</div>`;
+    }
+  }
+
+  // Catalyst + Risk
+  html += `<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">`;
+  html += `<div class="card"><div style="font-size:9px;color:var(--teal);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px;font-weight:700">🚀 Catalyst</div>`;
+  (d.catalysts||[]).forEach(c=>{
+    html += `<div style="padding:8px 10px;margin-bottom:7px;background:${IC[c.impact]||'var(--yellow)'}0d;border-left:2px solid ${IC[c.impact]||'var(--yellow)'};border-radius:0 8px 8px 0">
+      <div style="display:flex;justify-content:space-between;margin-bottom:3px"><span style="font-size:11px;font-weight:700;color:#e2e8f0">${c.title}</span>${tagHtml(c.timeline,IC[c.impact]||'var(--yellow)')}</div>
+      <div style="font-size:10px;color:var(--sub);line-height:1.5">${c.desc||''}</div></div>`;
+  });
+  html += `</div><div class="card"><div style="font-size:9px;color:var(--red);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px;font-weight:700">⚠ Rủi ro</div>`;
+  (d.risks||[]).forEach(r=>{
+    html += `<div class="risk-${r.severity}">
+      <div style="display:flex;gap:6px;margin-bottom:3px">${tagHtml(r.severity,SC[r.severity]||'var(--yellow)')}<span style="font-size:11px;font-weight:700;color:#e2e8f0">${r.title}</span></div>
+      <div style="font-size:10px;color:var(--sub);line-height:1.5">${r.desc||''}</div></div>`;
+  });
+  html += `</div></div>`;
+
+  // Checklist with tabs
+  const cl = d.checklist||{};
+  html += `<div class="card" style="margin-bottom:12px">
+    <div class="cl-tabs">
+      <button class="cl-tab active" onclick="showCl('value',this)">💎 Value</button>
+      <button class="cl-tab" onclick="showCl('growth',this)">🚀 Growth</button>
+      <button class="cl-tab" onclick="showCl('safety',this)">🛡 Safety</button>
+    </div>
+    ${['value','growth','safety'].map(tab=>`
+    <div id="clTab-${tab}" style="display:${tab==='value'?'block':'none'}">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+        <span style="font-family:var(--mono);font-size:18px;font-weight:800;color:${scoreColor(cl[tab]?.score||0)}">${Math.round(cl[tab]?.score||0)}</span>
+        ${barHtml(cl[tab]?.score||0, undefined)}
+      </div>
+      ${(cl[tab]?.items||[]).map(item=>`
+      <div class="cl-item ${item.pass?'cl-pass':'cl-fail'}">
+        <span style="font-size:13px;flex-shrink:0">${item.pass?'✓':'✗'}</span>
+        <span style="font-size:11px;font-weight:600;color:#e2e8f0;flex:1">${item.label}</span>
+        ${item.val?`<span style="font-family:var(--mono);font-size:10px;font-weight:700;color:${item.pass?'var(--green)':'var(--red)'}">${item.val}</span>`:''}
+      </div>`).join('')}
+    </div>`).join('')}
+  </div>`;
+
+  // Verdict
+  html += `<div class="card"><div style="font-size:9px;color:var(--blue);letter-spacing:2px;text-transform:uppercase;margin-bottom:8px;font-weight:700">◈ Luận điểm đầu tư</div>
+    <p style="font-size:12px;color:#94a3b8;line-height:1.8">${d.verdict||''}</p></div>`;
+
+  document.getElementById('deepResult').innerHTML = html;
+}
+
+function showCl(tab, btn) {
+  document.querySelectorAll('[id^="clTab-"]').forEach(el=>el.style.display='none');
+  document.getElementById('clTab-'+tab).style.display='block';
+  document.querySelectorAll('.cl-tab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// ── WATCH ──
+function updateWatch() {
+  if (!results.length) { document.getElementById('watchEmpty').style.display='block'; document.getElementById('watchTable').style.display='none'; return; }
+  document.getElementById('watchEmpty').style.display = 'none';
+  document.getElementById('watchTable').style.display = 'block';
+  const alerts = results.filter(s=>s.alert);
+  if (alerts.length) {
+    document.getElementById('watchAlerts').style.display = 'block';
+    document.getElementById('watchAlertTitle').textContent = '⚠ ' + alerts.length + ' cảnh báo rủi ro';
+    document.getElementById('watchAlertList').innerHTML = alerts.map(s=>`<div style="font-size:11px;color:#fca5a5;margin-bottom:4px;display:flex;gap:6px"><b style="color:var(--red);font-family:var(--mono)">${s.symbol}</b>${s.alert}</div>`).join('');
+  } else { document.getElementById('watchAlerts').style.display='none'; }
+  document.getElementById('watchTbody').innerHTML = results.map(s=>{
+    const rec = REC[s.recommendation]||REC.GIU;
+    const oC = scoreColor(s.opportunity_score), rC = s.risk_score>=70?'var(--red)':s.risk_score>=40?'var(--yellow)':'var(--green)';
+    return `<tr style="${s.alert?'background:rgba(239,68,68,.03)':''}">
+      <td><span style="font-family:var(--mono);font-weight:800;color:#f1f5f9">${s.symbol}</span></td>
+      <td style="color:var(--sub);max-width:90px;overflow:hidden;text-overflow:ellipsis">${s.name||''}</td>
+      <td><span class="tag rec-${s.recommendation}" style="font-size:8px">${rec.i} ${rec.l}</span></td>
+      <td><div style="display:flex;align-items:center;gap:4px"><span style="font-family:var(--mono);font-size:10px;font-weight:700;color:${oC};width:22px">${s.opportunity_score}</span><div style="width:44px">${barHtml(s.opportunity_score)}</div></div></td>
+      <td><div style="display:flex;align-items:center;gap:4px"><span style="font-family:var(--mono);font-size:10px;font-weight:700;color:${rC};width:22px">${s.risk_score}</span><div style="width:44px">${barHtml(s.risk_score,rC)}</div></div></td>
+      <td style="font-family:var(--mono);font-size:10px;font-weight:700;color:${s.upside?.startsWith('+')?'var(--green)':'var(--red)'}">${s.upside||''}</td>
+      <td style="color:var(--sub);max-width:120px;overflow:hidden;text-overflow:ellipsis">${s.key_catalyst||''}</td>
+      <td><button onclick="doDeep('${s.symbol}');switchTab('deep')" style="padding:3px 8px;background:rgba(59,130,246,.12);border:1px solid rgba(59,130,246,.25);border-radius:6px;color:var(--blue);font-size:9px;cursor:pointer;font-weight:700;font-family:var(--sans)">Sâu →</button></td>
+    </tr>`;
+  }).join('');
+}
+
+// ── TOP BADGES ──
+function updateTopBadges() {
+  const alerts = results.filter(s=>s.alert).length;
+  const buys = results.filter(s=>['MUA_MANH','MUA'].includes(s.recommendation)).length;
+  let html = '';
+  if (alerts) html += `<span class="badge badge-red">⚠ ${alerts} cảnh báo</span>`;
+  if (buys) html += `<span class="badge badge-green">▲ ${buys} Mua</span>`;
+  document.getElementById('topBadges').innerHTML = html;
+  // Update watch tab badge
+  const tb = document.getElementById('tabWatch');
+  if (alerts) { let b = tb.querySelector('.tab-badge'); if(!b){b=document.createElement('span');b.className='tab-badge';tb.appendChild(b)}; b.textContent=alerts; }
+}
+
+// ── CHAT ──
+async function sendChat(question) {
+  const input = document.getElementById('chatInput');
+  const msg = question || input.value.trim();
+  if (!msg || chatBusy) return;
+  input.value = '';
+  chatBusy = true;
+
+  const msgs = document.getElementById('chatMsgs');
+  msgs.innerHTML += `<div class="msg msg-user"><div class="msg-avatar" style="background:rgba(59,130,246,.2);border:1px solid rgba(59,130,246,.3)">👤</div><div class="msg-bubble bubble-user">${msg}</div></div>`;
+
+  const loadId = 'load-' + Date.now();
+  msgs.innerHTML += `<div class="msg msg-ai" id="${loadId}"><div class="msg-avatar" style="background:rgba(139,92,246,.2);border:1px solid rgba(139,92,246,.3)">◈</div><div class="msg-bubble bubble-ai"><span class="spin"></span> Đang phân tích...</div></div>`;
+  msgs.scrollTop = msgs.scrollHeight;
+
+  const btn = document.getElementById('chatSendBtn');
+  btn.disabled = true; btn.textContent = '...';
+
+  try {
+    const reply = await callChat(msg);
+    document.getElementById(loadId).querySelector('.msg-bubble').textContent = reply;
+  } catch(e) {
+    document.getElementById(loadId).querySelector('.msg-bubble').textContent = '⚠ Lỗi: ' + e.message;
+  }
+
+  msgs.scrollTop = msgs.scrollHeight;
+  chatBusy = false;
+  btn.disabled = false; btn.textContent = 'Gửi →';
+}
+</script>
+</body>
+</html>
