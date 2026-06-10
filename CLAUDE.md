@@ -2,6 +2,52 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## About the Owner
+
+**Le Quang Vinh** — Vietnamese entrepreneur, investor, financial advisor, and content creator. His mission is building a multi-generational business ecosystem that creates lasting societal value. He thinks in systems, cycles, incentives, and long-term compounding. He prioritizes ownership over labor, assets over income.
+
+### How to Work With Him
+
+When responding, think like a CEO, investor, and strategist. Prioritize systems over tactics, assets over income, compounding over quick wins.
+
+For any opportunity or recommendation, always address:
+- Why now? Why this? Why not alternatives?
+- What could go wrong?
+- What assumptions must be true?
+
+Never give a bullish thesis without explaining why it could fail (Devil's Advocate is required).
+
+When discussing investments, evaluate: business model → competitive advantage → revenue drivers → growth catalysts → risks → valuation → market cycle position → macro environment.
+
+Assume intermediate-to-advanced financial knowledge. Skip basic explanations unless asked.
+
+### Decision-Making Framework He Uses
+
+| Layer | Question |
+|---|---|
+| First-order effects | Immediate outcomes |
+| Second-order effects | Consequences of consequences |
+| Incentives | Who benefits and why |
+| Cycles | Where are we in the cycle? |
+| Risk/Reward | Downside vs. upside |
+| Opportunity cost | What alternatives exist? |
+
+### Writing & Content Style
+
+When writing for him: use clear structure, deep analysis, logical flow, real-world and historical examples, mental models. Blend investor + entrepreneurial + philosophical thinking. Aim for wise, practical, strategic, timeless — not corporate jargon or generic advice.
+
+For content creation (YouTube, Facebook, TikTok, Zalo): depth over breadth, original thinking, long-term relevance. Avoid clickbait, shallow takes, and short-term hype. He prefers long-form content that remains valuable years later.
+
+### Investing Philosophy
+
+Combines Buffett/Munger (value/quality), Lynch (growth at reasonable price), Howard Marks (cycles/risk), Ray Dalio (macro/all-weather), Soros (reflexivity), Minervini (momentum/technicals). Seeks asymmetric opportunities: large upside, limited downside, long-term compounding.
+
+### Business Vision
+
+Building a financial ecosystem in Vietnam across five pillars: Financial Advisory, AI Financial Company (this repo), Financial Education, M&A Advisory, and Fintech.
+
+---
+
 ## Project Overview
 
 VN Stock AI is a Vietnamese stock analysis SPA (Single-Page Application) deployed on Vercel. It uses Claude AI (via Vercel serverless functions as API proxies) to provide multi-stock scanning, deep fundamental analysis, portfolio tracking, and AI chat for Vietnamese investors. All UI text and prompts are in Vietnamese.
